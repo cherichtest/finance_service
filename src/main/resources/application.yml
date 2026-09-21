@@ -1,0 +1,17 @@
+spring:
+  application:
+    name: "finance_service"
+
+  datasource:
+    username: postgres
+    password: admin
+    url: jdbc:postgresql://localhost:5435/postgres
+    driver-class-name: org.postgresql.Driver
+
+  jpa:
+    hibernate:
+      ddl-auto: none
+    show-sql: true
+
+server:
+  port: 8080
