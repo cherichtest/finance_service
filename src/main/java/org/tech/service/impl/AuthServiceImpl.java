@@ -9,6 +9,7 @@ import org.tech.dto.request.CreateUserAppRequest;
 import org.tech.dto.response.UserAppResponse;
 import org.tech.entity.UserApp;
 import org.tech.entity.enums.Role;
+import org.tech.exception.NotFoundException;
 import org.tech.exception.UserAlreadyExistException;
 import org.tech.mapper.UserAppMapper;
 import org.tech.repository.UserAppRepository;
@@ -27,7 +28,7 @@ public class AuthServiceImpl implements AuthService {
     @Transactional
     public UserAppResponse register(CreateUserAppRequest request) {
         log.debug("Create new User. Username: {}", request.username());
-        if (userAppRepository.exists(request.username())) {
+        if (userAppRepository.existsByUsername(request.username())) {
             throw new UserAlreadyExistException("User Already Exist");
         }
 
@@ -35,13 +36,26 @@ public class AuthServiceImpl implements AuthService {
         user.setRole(Role.USER);
         user.setPassword(passwordEncoder.encode(user.getPassword()));
 
-        log.debug("Saved new User. Username: {}", request.username());
-        return userAppMapper.toResponse(userAppRepository.save(user));
+        UserApp savedUser = userAppRepository.save(user);
+
+        log.debug("Saved new User. Username: {}", savedUser.getUsername());
+        return userAppMapper.toResponse(savedUser);
     }
 
     @Override
-    @Transactional
+    @Transactional(readOnly = true)
     public UserAppResponse login(String username, String password) {
-        return null;
+        log.debug("Attempting to login user with username: {}", username);
+
+        UserApp user = userAppRepository.findByUsername(username)
+                .orElseThrow(() -> new NotFoundException("User not found with username: " + username));
+
+        if (!passwordEncoder.matches(password, user.getPassword())) {
+            log.warn("Failed login attempt for username: {} - invalid password", username);
+            throw new NotFoundException("Invalid password");
+        }
+
+        log.debug("User successfully logged in: {}", username);
+        return userAppMapper.toResponse(user);
     }
 }

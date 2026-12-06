@@ -42,7 +42,7 @@ public class UserApp {
     @Column(name = "role", nullable = false)
     private Role role;
 
-    @Column(name = "password", nullable = false, length = 60)
+    @Column(name = "password", nullable = false)
     private String password;
 
     @CreationTimestamp

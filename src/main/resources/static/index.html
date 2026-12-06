@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Главная — Учет личных расходов</title>
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+
+<header>
+    <div class="navbar">
+        <ul class="nav-links">
+            <li><a href="index.html" class="active">Главная</a></li>
+            <li><a href="catalog.html">Мои расходы</a></li>
+            <li><a href="stats.html">Статистика и ввод</a></li>
+            <li><a href="contacts.html">Контакты</a></li>
+        </ul>
+
+        <div class="user-menu" id="userMenu"></div>
+    </div>
+</header>
+
+<main>
+    <div class="card">
+        <h1>Сервис учета личных финансов</h1>
+        <p class="page-subtitle">Инструмент для контроля ежедневных расходов, группировки трат по категориям и анализа структуры бюджета.</p>
+    </div>
+
+    <!-- Блок внешнего API: Курсы валют -->
+    <div class="card" style="margin-top: 1.5rem;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.75rem;">
+            <h2 style="font-size: 1.15rem;">Курсы валют ЦБ РФ</h2>
+            <span id="ratesDate" style="font-size: 0.8rem; color: var(--text-muted);"></span>
+        </div>
+
+        <!-- Индикатор загрузки и ошибок -->
+        <div id="currencyStatus" style="font-size: 0.9rem; color: var(--text-muted);">
+            Загрузка актуальных курсов...
+        </div>
+
+        <!-- Контейнер для отображения карточек валют -->
+        <div id="currencyContainer" class="grid-cards" style="margin-top: 0.5rem; display: none;"></div>
+    </div>
+
+    <h2 style="font-size: 1.2rem; margin: 1.5rem 0 0.75rem;">Популярные категории трат</h2>
+    <div class="grid-cards">
+        <div class="card" style="margin-bottom: 0;">
+            <h3 style="font-size: 1.05rem; margin-bottom: 0.35rem;">🛒 Продукты питания</h3>
+            <p style="font-size: 0.9rem; color: var(--text-muted);">Супермаркеты, бакалея и повседневные покупки для дома.</p>
+        </div>
+        <div class="card" style="margin-bottom: 0;">
+            <h3 style="font-size: 1.05rem; margin-bottom: 0.35rem;">☕ Кафе и досуг</h3>
+            <p style="font-size: 0.9rem; color: var(--text-muted);">Обеды, кофе, заведения и сервисы доставки.</p>
+        </div>
+        <div class="card" style="margin-bottom: 0;">
+            <h3 style="font-size: 1.05rem; margin-bottom: 0.35rem;">🚗 Транспорт</h3>
+            <p style="font-size: 0.9rem; color: var(--text-muted);">Проездные билеты, топливо, такси и обслуживание авто.</p>
+        </div>
+    </div>
+</main>
+
+<footer>
+    <p>БГТУ</p>
+</footer>
+
+<script src="/js/navbar.js"></script>
+<script>
+
+
+    document.addEventListener('DOMContentLoaded', async () => {
+        const statusEl = document.getElementById('currencyStatus');
+        const containerEl = document.getElementById('currencyContainer');
+        const dateEl = document.getElementById('ratesDate');
+
+        try {
+            const res = await fetch('https://www.cbr-xml-daily.ru/daily_json.js');
+
+            if (!res.ok) {
+                throw new Error(`Ошибка ответа API: ${res.status}`);
+            }
+
+            const data = await res.json();
+            const valute = data.Valute;
+
+            dateEl.textContent = 'на ' + new Date(data.Date).toLocaleDateString('ru-RU');
+
+            const targetCurrencies = [
+                { code: 'USD', name: 'Доллар США', sign: '$' },
+                { code: 'EUR', name: 'Евро', sign: '€' },
+                { code: 'CNY', name: 'Китайский юань', sign: '¥' }
+            ];
+
+            containerEl.innerHTML = '';
+
+            targetCurrencies.forEach(item => {
+                const info = valute[item.code];
+                if (!info) return;
+
+                const diff = (info.Value - info.Previous).toFixed(2);
+                const diffColor = diff >= 0 ? 'var(--danger)' : 'var(--success)';
+                const diffSign = diff >= 0 ? `+${diff}` : `${diff}`;
+
+                const col = document.createElement('div');
+                col.style.background = '#f8fafc';
+                col.style.padding = '0.85rem';
+                col.style.borderRadius = '8px';
+                col.style.border = '1px solid var(--border)';
+
+                col.innerHTML = `
+                        <div style="font-weight: 600; font-size: 0.95rem;">${item.name} (${info.CharCode})</div>
+                        <div style="font-size: 1.25rem; font-weight: 700; margin: 0.25rem 0;">${info.Value.toFixed(2)} ₽</div>
+                        <div style="font-size: 0.8rem; color: ${diffColor}; font-weight: 500;">
+                            ${diffSign} ₽ к прошлому дню
+                        </div>
+                    `;
+                containerEl.appendChild(col);
+            });
+
+            statusEl.style.display = 'none';
+            containerEl.style.display = 'grid';
+
+        } catch (error) {
+            console.error('Ошибка внешнего API:', error);
+            statusEl.style.display = 'block';
+            statusEl.style.color = 'var(--danger)';
+            statusEl.textContent = 'Не удалось загрузить внешние курсы валют. Проверьте интернет-соединение.';
+        }
+    });
+</script>
+</body>
+</html>

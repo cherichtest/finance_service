@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Детали расхода — Учет расходов</title>
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+
+<header>
+    <div class="navbar">
+        <ul class="nav-links">
+            <li><a href="index.html">Главная</a></li>
+            <li><a href="catalog.html">Мои расходы</a></li>
+            <li><a href="stats.html">Статистика и ввод</a></li>
+            <li><a href="contacts.html">Контакты</a></li>
+        </ul>
+        <div class="user-menu" id="userMenu"></div>
+    </div>
+</header>
+
+<main>
+    <h1 style="text-align: center; margin-bottom: 1.5rem;">Информация о расходе</h1>
+
+    <div class="card" style="max-width: 520px; margin: 0 auto 1.5rem;">
+        <div id="postDetails">
+            <p style="color: var(--text-muted); text-align: center;">Загрузка данных...</p>
+        </div>
+    </div>
+
+    <div style="text-align: center;">
+        <a href="catalog.html" style="color: var(--primary); text-decoration: none; font-weight: 500; font-size: 0.95rem;">
+            &larr; Вернуться к списку расходов
+        </a>
+    </div>
+</main>
+
+<footer>
+    <p>БГТУ</p>
+</footer>
+
+<script src="/js/navbar.js"></script>
+<script>
+    document.addEventListener('DOMContentLoaded', async () => {
+        const creds = sessionStorage.getItem('auth_creds');
+        if (!creds) {
+            window.location.href = 'login.html';
+            return;
+        }
+
+        const urlParams = new URLSearchParams(window.location.search);
+        const postId = urlParams.get('id');
+
+        const container = document.getElementById('postDetails');
+
+        if (!postId) {
+            container.innerHTML = '<p style="color: var(--danger); text-align: center;">Идентификатор расхода не найден.</p>';
+            return;
+        }
+
+        try {
+            const response = await fetch(`/api/posts/${postId}`, {
+                headers: {
+                    'Authorization': 'Basic ' + creds
+                }
+            });
+
+            if (response.ok) {
+                const post = await response.json();
+                const dateFormatted = post.createdAt ? new Date(post.createdAt).toLocaleString('ru-RU') : 'Не указана';
+
+                container.innerHTML = `
+                        <h2 style="color: var(--primary); font-size: 1.4rem; margin-bottom: 0.75rem;">${post.title}</h2>
+                        <p style="font-size: 1.1rem; margin-bottom: 0.4rem;"><strong>Сумма:</strong> ${post.price} ₽</p>
+                        <p style="font-size: 1rem; margin-bottom: 0.4rem;"><strong>Категория:</strong> ${post.category}</p>
+                        <p style="font-size: 0.9rem; color: var(--text-muted);"><strong>Дата создания:</strong> ${dateFormatted}</p>
+                    `;
+            } else if (response.status === 404) {
+                container.innerHTML = '<p style="color: var(--danger); text-align: center;">Запись о расходе не найдена.</p>';
+            } else {
+                container.innerHTML = '<p style="color: var(--danger); text-align: center;">Ошибка при загрузке данных.</p>';
+            }
+        } catch (err) {
+            console.error(err);
+            container.innerHTML = '<p style="color: var(--danger); text-align: center;">Ошибка сети при обращении к серверу.</p>';
+        }
+    });
+</script>
+</body>
+</html>

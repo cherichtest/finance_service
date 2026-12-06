@@ -9,9 +9,15 @@ import java.util.List;
 import java.util.UUID;
 
 public interface PostService {
-    PostResponse createPost(CreatePostRequest request);
-    PostResponse getPost(UUID id);
+    PostResponse createPost(CreatePostRequest request, String username);
+
+    PostResponse getPost(UUID id, String username);
+
+    void deletePost(UUID id, String username);
+
     List<PostResponse> getPosts(String username);
-    List<PostResponse> getPostsByPeriod(String username ,Instant start, Instant end);
-    List<PostResponse> getPostsByCategory(String username ,Category category);
+
+    List<PostResponse> getPostsByPeriod(String username, Instant start, Instant end);
+
+    List<PostResponse> getPostsByCategory(String username, Category category);
 }

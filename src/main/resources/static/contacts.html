@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Контакты — Учет расходов</title>
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+
+<header>
+    <div class="navbar">
+        <ul class="nav-links">
+            <li><a href="index.html">Главная</a></li>
+            <li><a href="catalog.html">Мои расходы</a></li>
+            <li><a href="stats.html">Статистика и ввод</a></li>
+            <li><a href="contacts.html" class="active">Контакты</a></li>
+        </ul>
+        <div class="user-menu" id="userMenu"></div>
+    </div>
+</header>
+
+<main>
+    <h1>Контакты</h1>
+    <p class="page-subtitle">Техническая поддержка сервиса и обратная связь.</p>
+
+    <div class="card">
+        <h2 style="font-size: 1.15rem; margin-bottom: 0.75rem;">Контактные сведения</h2>
+        <p style="font-size: 0.95rem; margin-bottom: 0.4rem;"><strong>Номер телефона:</strong> +79999999999</p>
+        <p style="font-size: 0.95rem; margin-bottom: 0.4rem;"><strong>Почта:</strong> cherichtest@gmail.com</p>
+    </div>
+
+    <div class="card">
+        <h2 style="font-size: 1.15rem; margin-bottom: 1rem;">Форма обратной связи</h2>
+        <form id="ticketForm">
+            <label for="cName">Ваше имя:</label>
+            <input type="text" id="cName" required placeholder="Имя">
+
+            <label for="cEmail">Email для ответа:</label>
+            <input type="email" id="cEmail" required placeholder="name@example.com">
+
+            <label for="cMessage">Текст обращения:</label>
+            <textarea id="cMessage" rows="4" required placeholder="Опишите вопрос или предложение..."></textarea>
+
+            <button type="submit" class="btn-primary" id="submitTicketBtn">Отправить сообщение</button>
+        </form>
+        <p id="ticketStatus" style="margin-top: 1rem; font-size: 0.9rem; text-align: center; font-weight: 500;"></p>
+    </div>
+</main>
+
+<footer>
+    <p>БГТУ</p>
+</footer>
+
+<script src="/js/navbar.js"></script>
+<script>
+    document.getElementById('ticketForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+
+        const statusEl = document.getElementById('ticketStatus');
+        const submitBtn = document.getElementById('submitTicketBtn');
+
+        const payload = {
+            name: document.getElementById('cName').value.trim(),
+            email: document.getElementById('cEmail').value.trim(),
+            message: document.getElementById('cMessage').value.trim()
+        };
+
+        submitBtn.disabled = true;
+        statusEl.style.color = 'var(--text-muted)';
+        statusEl.textContent = 'Отправка...';
+
+        try {
+            const response = await fetch('/api/tickets', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify(payload)
+            });
+
+            if (response.ok) {
+                statusEl.style.color = 'var(--success)';
+                statusEl.textContent = 'Спасибо! Ваше обращение принято.';
+                document.getElementById('ticketForm').reset();
+            } else {
+                statusEl.style.color = 'var(--danger)';
+                statusEl.textContent = 'Ошибка валидации данных. Проверьте правильность email.';
+            }
+        } catch (error) {
+            statusEl.style.color = 'var(--danger)';
+            statusEl.textContent = 'Ошибка сети. Сервер недоступен.';
+        } finally {
+            submitBtn.disabled = false;
+        }
+    });
+</script>
+</body>
+</html>

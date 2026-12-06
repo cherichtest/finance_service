@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Авторизация — Учет расходов</title>
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+
+<header>
+    <div class="navbar">
+        <ul class="nav-links">
+            <li><a href="index.html">Главная</a></li>
+            <li><a href="catalog.html">Мои расходы</a></li>
+            <li><a href="stats.html">Статистика и ввод</a></li>
+            <li><a href="contacts.html">Контакты</a></li>
+        </ul>
+        <div class="user-menu" id="userMenu"></div>
+    </div>
+</header>
+
+<main>
+    <div class="card" style="max-width: 420px; margin: 3rem auto 1.5rem;">
+        <h1 style="font-size: 1.4rem; text-align: center; margin-bottom: 1.25rem;">Вход в систему</h1>
+        <form id="loginForm">
+            <label for="username">Имя пользователя (username):</label>
+            <input type="text" id="username" required autocomplete="username" placeholder="Ваш логин">
+
+            <label for="password">Пароль:</label>
+            <input type="password" id="password" required autocomplete="current-password" placeholder="••••••••">
+
+            <button type="submit" class="btn-primary" style="width: 100%;">Войти</button>
+        </form>
+        <p id="loginMessage" style="margin-top: 1rem; text-align: center; font-size: 0.9rem;"></p>
+        <p style="text-align: center; margin-top: 1rem; font-size: 0.85rem; color: var(--text-muted);">
+            Нет аккаунта? <a href="register.html" style="color: var(--primary);">Зарегистрироваться</a>
+        </p>
+    </div>
+</main>
+
+<footer>
+    <p>БГТУ</p>
+</footer>
+
+<script src="/js/navbar.js"></script>
+<script>
+    document.getElementById('loginForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const username = document.getElementById('username').value.trim();
+        const password = document.getElementById('password').value;
+        const msgElement = document.getElementById('loginMessage');
+
+        msgElement.style.color = '#64748b';
+        msgElement.textContent = 'Проверка данных...';
+
+        const params = new URLSearchParams();
+        params.append('username', username);
+        params.append('password', password);
+
+        try {
+            const response = await fetch('/api/auth/login', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                body: params
+            });
+
+            if (response.ok) {
+                sessionStorage.setItem('auth_creds', btoa(username + ':' + password));
+                sessionStorage.setItem('username', username);
+                msgElement.style.color = 'var(--success)';
+                msgElement.textContent = 'Вход выполнен! Перенаправление...';
+                setTimeout(() => window.location.href = 'catalog.html', 500);
+            } else {
+                msgElement.style.color = 'var(--danger)';
+                msgElement.textContent = 'Неверный логин или пароль';
+            }
+        } catch (error) {
+            msgElement.style.color = 'var(--danger)';
+            msgElement.textContent = 'Ошибка сети. Сервер недоступен.';
+        }
+    });
+</script>
+</body>
+</html>

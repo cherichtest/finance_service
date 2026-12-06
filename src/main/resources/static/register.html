@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Регистрация — Учет расходов</title>
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+
+<header>
+    <div class="navbar">
+        <ul class="nav-links">
+            <li><a href="index.html">Главная</a></li>
+            <li><a href="catalog.html">Мои расходы</a></li>
+            <li><a href="stats.html">Статистика и ввод</a></li>
+            <li><a href="contacts.html">Контакты</a></li>
+        </ul>
+        <div class="user-menu" id="userMenu"></div>
+    </div>
+</header>
+
+<main>
+    <div class="card" style="max-width: 440px; margin: 2rem auto 1.5rem;">
+        <h1 style="font-size: 1.4rem; text-align: center; margin-bottom: 1.25rem;">Создание аккаунта</h1>
+        <form id="registerForm">
+            <label for="name">Имя:</label>
+            <input type="text" id="name" required placeholder="Иван">
+
+            <label for="surname">Фамилия:</label>
+            <input type="text" id="surname" required placeholder="Иванов">
+
+            <label for="username">Имя пользователя (username):</label>
+            <input type="text" id="username" required placeholder="ivan_ivanov">
+
+            <label for="password">Пароль:</label>
+            <input type="password" id="password" required placeholder="••••••••">
+
+            <button type="submit" class="btn-primary" style="width: 100%;">Зарегистрироваться</button>
+        </form>
+        <p id="regMessage" style="margin-top: 1rem; text-align: center; font-size: 0.9rem;"></p>
+        <p style="text-align: center; margin-top: 1rem; font-size: 0.85rem; color: var(--text-muted);">
+            Уже есть аккаунт? <a href="login.html" style="color: var(--primary);">Войти</a>
+        </p>
+    </div>
+</main>
+
+<footer>
+    <p>БГТУ</p>
+</footer>
+
+<script src="/js/navbar.js"></script>
+<script>
+    document.getElementById('registerForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const msg = document.getElementById('regMessage');
+
+        const payload = {
+            name: document.getElementById('name').value.trim(),
+            surname: document.getElementById('surname').value.trim(),
+            username: document.getElementById('username').value.trim(),
+            password: document.getElementById('password').value
+        };
+
+        try {
+            const res = await fetch('/api/auth/register', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+
+            if (res.ok) {
+                msg.style.color = 'var(--success)';
+                msg.textContent = 'Регистрация прошла успешно! Переход к авторизации...';
+                setTimeout(() => window.location.href = 'login.html', 1200);
+            } else {
+                msg.style.color = 'var(--danger)';
+                msg.textContent = 'Не удалось зарегистрироваться (возможно, логин занят)';
+            }
+        } catch (err) {
+            msg.style.color = 'var(--danger)';
+            msg.textContent = 'Ошибка сети. Сервер недоступен.';
+        }
+    });
+</script>
+</body>
+</html>

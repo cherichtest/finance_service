@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Мои расходы — Учет расходов</title>
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+
+<header>
+    <div class="navbar">
+        <ul class="nav-links">
+            <li><a href="index.html">Главная</a></li>
+            <li><a href="catalog.html" class="active">Мои расходы</a></li>
+            <li><a href="stats.html">Статистика и ввод</a></li>
+            <li><a href="contacts.html">Контакты</a></li>
+        </ul>
+        <div class="user-menu" id="userMenu"></div>
+    </div>
+</header>
+
+<main>
+    <h1>Мои расходы</h1>
+    <p class="page-subtitle">Журнал всех зафиксированных трат вашего аккаунта.</p>
+
+    <div id="postsContainer" class="grid-cards">
+        <p style="color: var(--text-muted);">Загрузка записей...</p>
+    </div>
+</main>
+
+<footer>
+    <p>БГТУ</p>
+</footer>
+
+<script src="/js/navbar.js"></script>
+<script>
+    document.addEventListener('DOMContentLoaded', async () => {
+        const creds = sessionStorage.getItem('auth_creds');
+        if (!creds) {
+            window.location.href = 'login.html';
+            return;
+        }
+
+        try {
+            const res = await fetch('/api/posts', {
+                headers: { 'Authorization': 'Basic ' + creds }
+            });
+
+            const container = document.getElementById('postsContainer');
+
+            if (res.ok) {
+                const posts = await res.json();
+                container.innerHTML = '';
+
+                if (!posts || posts.length === 0) {
+                    container.innerHTML = '<div class="card" style="grid-column: 1 / -1;"><p>Записей о расходах пока нет. Вы можете добавить первую на странице «Статистика и ввод».</p></div>';
+                    return;
+                }
+
+                posts.forEach(post => {
+                    const card = document.createElement('div');
+                    card.className = 'card';
+                    card.style.marginBottom = '0';
+                    card.innerHTML = `
+                            <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 0.5rem;">
+                                <h3 style="font-size: 1.05rem;">${post.title}</h3>
+                                <span style="font-weight: 700; color: var(--primary);">${post.price} ₽</span>
+                            </div>
+                            <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 0.25rem;">Категория: <strong>${post.category}</strong></p>
+                            <p style="font-size: 0.8rem; color: var(--text-muted); margin-bottom: 1rem;">${new Date(post.createdAt).toLocaleDateString()}</p>
+                            <div style="display: flex; gap: 0.5rem; justify-content: flex-end;">
+                                <a href="post.html?id=${post.id}" style="text-decoration: none; font-size: 0.85rem; color: var(--text-main); background: #f1f5f9; padding: 0.4rem 0.75rem; border-radius: 6px; font-weight: 500;">Детали</a>
+                                <button class="btn-danger" onclick="deletePost('${post.id}')">Удалить</button>
+                            </div>
+                        `;
+                    container.appendChild(card);
+                });
+            } else {
+                container.innerHTML = '<p style="color: var(--danger);">Не удалось загрузить список расходов.</p>';
+            }
+        } catch (e) {
+            console.error(e);
+        }
+    });
+
+    async function deletePost(id) {
+        if (!confirm('Вы уверены, что хотите удалить эту запись?')) return;
+        const creds = sessionStorage.getItem('auth_creds');
+        const res = await fetch(`/api/posts/${id}`, {
+            method: 'DELETE',
+            headers: { 'Authorization': 'Basic ' + creds }
+        });
+        if (res.ok) {
+            location.reload();
+        } else {
+            alert('Ошибка при удалении');
+        }
+    }
+</script>
+</body>
+</html>

@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Статистика и добавление — Учет расходов</title>
+    <link rel="stylesheet" href="/css/style.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+
+<header>
+    <div class="navbar">
+        <ul class="nav-links">
+            <li><a href="index.html">Главная</a></li>
+            <li><a href="catalog.html">Мои расходы</a></li>
+            <li><a href="stats.html" class="active">Статистика и ввод</a></li>
+            <li><a href="contacts.html">Контакты</a></li>
+        </ul>
+        <div class="user-menu" id="userMenu"></div>
+    </div>
+</header>
+
+<main>
+    <h1>Управление расходами</h1>
+    <p class="page-subtitle">Добавление новых операций и анализ структуры расходов по временным периодам.</p>
+
+    <section class="card">
+        <h2 style="font-size: 1.15rem; margin-bottom: 1rem;">Новый расход</h2>
+        <form id="addPostForm">
+            <label for="title">Название операции:</label>
+            <input type="text" id="title" placeholder="Например: Супермаркет" required>
+
+            <div style="display: flex; gap: 1rem; flex-wrap: wrap;">
+                <div style="flex: 1; min-width: 140px;">
+                    <label for="price">Сумма (₽):</label>
+                    <input type="number" step="0.01" id="price" placeholder="1200.00" required>
+                </div>
+                <div style="flex: 1; min-width: 180px;">
+                    <label for="category">Категория:</label>
+                    <select id="category">
+                        <option value="GROCERIES">Продукты</option>
+                        <option value="CAFE_AND_RESTAURANTS">Кафе и рестораны</option>
+                        <option value="HOUSING">Жилье и коммуналка</option>
+                        <option value="TRANSPORT">Транспорт и авто</option>
+                        <option value="HEALTH_AND_MEDICINE">Здоровье и аптеки</option>
+                        <option value="ENTERTAINMENT">Развлечения и досуг</option>
+                        <option value="SHOPPING">Одежда и покупки</option>
+                        <option value="SUBSCRIPTIONS">Подписки и сервисы</option>
+                        <option value="EDUCATION">Образование</option>
+                        <option value="BEAUTY">Красота и уход</option>
+                        <option value="GIFTS">Подарки</option>
+                        <option value="TRAVEL">Путешествия</option>
+                        <option value="OTHER">Другое</option>
+                    </select>
+                </div>
+            </div>
+
+            <button type="submit" class="btn-primary" style="margin-top: 0.25rem;">Сохранить расход</button>
+        </form>
+        <p id="formMsg" style="margin-top: 1rem; font-size: 0.9rem; font-weight: 500;"></p>
+    </section>
+
+    <section class="card">
+        <h2 style="font-size: 1.15rem; margin-bottom: 1rem;">Диаграмма за период</h2>
+
+        <div style="display: flex; gap: 1rem; align-items: flex-end; flex-wrap: wrap; margin-bottom: 1.5rem;">
+            <div style="flex: 1; min-width: 140px;">
+                <label for="startDate">С даты:</label>
+                <input type="date" id="startDate" style="margin-bottom: 0;">
+            </div>
+            <div style="flex: 1; min-width: 140px;">
+                <label for="endDate">По дату:</label>
+                <input type="date" id="endDate" style="margin-bottom: 0;">
+            </div>
+            <button id="loadChartBtn" class="btn-primary" style="flex: 1; min-width: 160px; height: 42px;">Построить диаграмму</button>
+        </div>
+
+        <p id="chartStatus" style="text-align: center; color: var(--text-muted); font-size: 0.9rem; margin-bottom: 1rem;"></p>
+        <div style="max-width: 380px; margin: 0 auto;">
+            <canvas id="expenseChart"></canvas>
+        </div>
+    </section>
+</main>
+
+<footer>
+    <p>БГТУ</p>
+</footer>
+
+<script src="/js/navbar.js"></script>
+<script>
+    const creds = sessionStorage.getItem('auth_creds');
+    if (!creds) {
+        window.location.href = 'login.html';
+    }
+
+    const today = new Date().toISOString().split('T')[0];
+    document.getElementById('startDate').value = today;
+    document.getElementById('endDate').value = today;
+
+    document.getElementById('addPostForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const msg = document.getElementById('formMsg');
+
+        const payload = {
+            title: document.getElementById('title').value.trim(),
+            price: parseFloat(document.getElementById('price').value),
+            category: document.getElementById('category').value
+        };
+
+        try {
+            const res = await fetch('/api/posts', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': 'Basic ' + creds
+                },
+                body: JSON.stringify(payload)
+            });
+
+            if (res.ok) {
+                msg.style.color = 'var(--success)';
+                msg.textContent = 'Расход успешно записан!';
+                document.getElementById('title').value = '';
+                document.getElementById('price').value = '';
+            } else {
+                msg.style.color = 'var(--danger)';
+                msg.textContent = 'Ошибка сохранения записи';
+            }
+        } catch (err) {
+            msg.style.color = 'var(--danger)';
+            msg.textContent = 'Сетевая ошибка';
+        }
+    });
+
+    let myChart = null;
+
+    document.getElementById('loadChartBtn').addEventListener('click', async () => {
+        const startDate = document.getElementById('startDate').value;
+        const endDate = document.getElementById('endDate').value;
+        const statusEl = document.getElementById('chartStatus');
+
+        if (!startDate || !endDate) {
+            statusEl.textContent = 'Укажите обе даты';
+            return;
+        }
+
+        const startParam = `${startDate}T00:00:00Z`;
+        const endParam = `${endDate}T23:59:59Z`;
+
+        statusEl.textContent = 'Загрузка данных...';
+
+        try {
+            const res = await fetch(`/api/posts/period?start=${encodeURIComponent(startParam)}&end=${encodeURIComponent(endParam)}`, {
+                headers: { 'Authorization': 'Basic ' + creds }
+            });
+
+            if (!res.ok) {
+                statusEl.textContent = `Ошибка сервера: ${res.status}`;
+                return;
+            }
+
+            const posts = await res.json();
+
+            if (!posts || posts.length === 0) {
+                statusEl.textContent = 'За выбранный отрезок времени операций не найдено.';
+                if (myChart) {
+                    myChart.destroy();
+                    myChart = null;
+                }
+                return;
+            }
+
+            statusEl.textContent = '';
+
+            const categoryTotals = {};
+            posts.forEach(post => {
+                categoryTotals[post.category] = (categoryTotals[post.category] || 0) + Number(post.price);
+            });
+
+            const labels = Object.keys(categoryTotals);
+            const values = Object.values(categoryTotals);
+
+            const ctx = document.getElementById('expenseChart').getContext('2d');
+            if (myChart) myChart.destroy();
+
+            myChart = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        data: values,
+                        backgroundColor: [
+                            '#3b82f6', '#06b6d4', '#10b981', '#f59e0b',
+                            '#ef4444', '#8b5cf6', '#ec4899', '#64748b'
+                        ],
+                        borderWidth: 2,
+                        borderColor: '#ffffff'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: {
+                        legend: { position: 'bottom' }
+                    }
+                }
+            });
+        } catch (err) {
+            console.error(err);
+            statusEl.textContent = 'Не удалось загрузить график.';
+        }
+    });
+</script>
+</body>
+</html>

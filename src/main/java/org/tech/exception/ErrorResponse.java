@@ -1,6 +1,9 @@
 package org.tech.exception;
 
-public record ErrorResponse(
+import java.time.Instant;
 
-) {
-}
+public record ErrorResponse(
+        String message,
+        int status,
+        Instant timestamp
+) {}
